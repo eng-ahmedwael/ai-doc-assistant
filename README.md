@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # AI Government Form Assistant — Backend
 
 مساعد ذكي لفهم وتحليل المستندات القانونية والحكومية (عقود، لوائح، شروط)
@@ -127,3 +128,6 @@ uvicorn app.main:app --reload --port 8000
 
 لما تيجي تعمل React، كل اللي محتاجه إنه يعمل `fetch`/`axios` على الـ endpoints اللي فوق،
 والـ response شكله ثابت ومضمون بسبب Pydantic، فمش هتتفاجئ بشكل بيانات غريب أبدًا.
+=======
+# ai-doc-assistant
+>>>>>>> 45fbb3e67d0cf085fb180f83c4f6d025de65977a
