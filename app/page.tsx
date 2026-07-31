@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
@@ -10,44 +9,39 @@ import Button from '@/components/Button';
 import NeuralBackground from '@/components/NeuralBackground';
 import { Sparkles, Brain, Shield, Zap, ArrowRight } from 'lucide-react';
 
+const FEATURES = [
+  {
+    icon: Brain,
+    title: 'AI-Powered Analysis',
+    description: 'Advanced AI algorithms analyze documents for risks and insights',
+  },
+  {
+    icon: Shield,
+    title: 'Risk Detection',
+    description: 'Identify risky clauses and potential issues before they become problems',
+  },
+  {
+    icon: Zap,
+    title: 'Smart Comparison',
+    description: 'Compare multiple documents side-by-side with intelligent insights',
+  },
+  {
+    icon: Sparkles,
+    title: 'Interactive Chat',
+    description: 'Ask questions about your documents and get instant answers',
+  },
+] as const;
+
 export default function Home() {
   const router = useRouter();
-  const [documents, setDocuments] = useState<any[]>([]);
 
-  const features = [
-    {
-      icon: Brain,
-      title: 'AI-Powered Analysis',
-      description: 'Advanced AI algorithms analyze documents for risks and insights',
-    },
-    {
-      icon: Shield,
-      title: 'Risk Detection',
-      description: 'Identify risky clauses and potential issues before they become problems',
-    },
-    {
-      icon: Zap,
-      title: 'Smart Comparison',
-      description: 'Compare multiple documents side-by-side with intelligent insights',
-    },
-    {
-      icon: Sparkles,
-      title: 'Interactive Chat',
-      description: 'Ask questions about your documents and get instant answers',
-    },
-  ];
-
-  const handleUploadSuccess = (data: any) => {
-    // Refresh documents list
-    setDocuments((prev) => [
-      ...prev,
-      { document_id: data.document_id, filename: data.filename, status: data.status },
-    ]);
-
-    // Redirect to viewer
-    setTimeout(() => {
+  const handleUploadSuccess = (data: { document_id: string; filename: string; status: string }) => {
+    // Redirect to viewer after a short delay for user feedback
+    const timer = setTimeout(() => {
       router.push(`/viewer/${data.document_id}`);
     }, 1500);
+    
+    return () => clearTimeout(timer);
   };
 
   return (
@@ -93,20 +87,22 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-16"
+            role="list"
           >
-            {features.map((feature, index) => {
+            {FEATURES.map((feature, index) => {
               const Icon = feature.icon;
               return (
                 <motion.div
-                  key={index}
+                  key={`feature-${index}`}
                   whileHover={{ y: -5 }}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.3 + index * 0.1 }}
+                  role="listitem"
                 >
                   <Card className="h-full p-6">
                     <div className="flex flex-col gap-4">
-                      <div className="relative w-12 h-12">
+                      <div className="relative w-12 h-12" aria-hidden="true">
                         <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg blur opacity-50" />
                         <div className="relative bg-black rounded-lg w-12 h-12 flex items-center justify-center">
                           <Icon className="w-6 h-6 text-blue-400" />

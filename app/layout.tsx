@@ -1,19 +1,51 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import '../styles/globals.css';
 
-export const metadata: Metadata = {
-  title: 'AI Document Intelligence Platform',
-  description: 'Advanced AI-powered document analysis and comparison platform with intelligent insights and risk detection.',
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 5,
-    userScalable: true,
-  },
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
   themeColor: '#0f172a',
+};
+
+export const metadata: Metadata = {
+  title: {
+    template: '%s | AI Document Intelligence Platform',
+    default: 'AI Document Intelligence Platform - Analyze & Compare Documents with AI',
+  },
+  description: 'Advanced AI-powered document analysis and comparison platform. Upload PDFs, get intelligent insights, detect risks, and compare documents with cutting-edge AI technology.',
+  keywords: 'document analysis, AI intelligence, PDF comparison, contract review, risk detection, document intelligence',
+  authors: [{ name: 'AI Doc Assistant Team' }],
+  creator: 'AI Doc Assistant',
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: 'https://ai-doc-intelligence.com',
+    title: 'AI Document Intelligence Platform',
+    description: 'Advanced AI-powered document analysis and comparison platform',
+    images: [
+      {
+        url: 'https://ai-doc-intelligence.com/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'AI Document Intelligence Platform',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'AI Document Intelligence Platform',
+    description: 'Advanced AI-powered document analysis and comparison',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
+    title: 'AI Document Intelligence',
+  },
+  icons: {
+    icon: '/favicon.ico',
+    apple: '/apple-touch-icon.png',
   },
 };
 

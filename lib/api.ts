@@ -1,10 +1,12 @@
-import axios, { AxiosInstance, AxiosError } from 'axios';
+import axios, { AxiosInstance, AxiosError, AxiosResponse } from 'axios';
 import * as Types from '@/types/index';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 class APIClient {
   private client: AxiosInstance;
+  private retryCount = 0;
+  private maxRetries = 3;
 
   constructor() {
     this.client = axios.create({
@@ -15,11 +17,40 @@ class APIClient {
       timeout: 30000,
     });
 
-    // Add response interceptor for error handling
+    // Request interceptor for logging
+    this.client.interceptors.request.use((config) => {
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url}`);
+      }
+      return config;
+    });
+
+    // Response interceptor for error handling and retry
     this.client.interceptors.response.use(
-      (response) => response,
-      (error: AxiosError) => {
-        console.error('[API Error]', error.response?.status, error.response?.data);
+      (response: AxiosResponse) => {
+        this.retryCount = 0;
+        if (process.env.NODE_ENV === 'development') {
+          console.log(`[API Response] ${response.status} ${response.config.url}`);
+        }
+        return response;
+      },
+      async (error: AxiosError) => {
+        const config = error.config;
+        
+        if (process.env.NODE_ENV === 'development') {
+          console.error(`[API Error] ${error.response?.status} ${error.config?.url}`, error.response?.data);
+        }
+
+        // Retry logic for network errors
+        if (!error.response && this.retryCount < this.maxRetries) {
+          this.retryCount++;
+          if (config) {
+            return new Promise((resolve) => {
+              setTimeout(() => resolve(this.client(config)), 1000 * this.retryCount);
+            });
+          }
+        }
+
         return Promise.reject(error);
       }
     );

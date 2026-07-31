@@ -1,90 +1,97 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 
-const NeuralBackground: React.FC = () => {
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  opacity: number;
+}
+
+const NeuralBackground = React.memo(() => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animationFrameRef = useRef<number>();
+  const resizeObserverRef = useRef<ResizeObserver>();
+
+  // Constants for configuration
+  const PARTICLE_COUNT = 50;
+  const CONNECTION_DISTANCE = 150;
+  const PARTICLE_SPEED = 0.5;
+  const CANVAS_OPACITY = 0.1;
+  const PARTICLE_OPACITY_RANGE = 0.5;
+
+  // Memoize particle initialization
+  const initializeParticles = useMemo(() => {
+    return (width: number, height: number): Particle[] => {
+      return Array.from({ length: PARTICLE_COUNT }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * PARTICLE_SPEED,
+        vy: (Math.random() - 0.5) * PARTICLE_SPEED,
+        radius: Math.random() * 2 + 1,
+        opacity: Math.random() * PARTICLE_OPACITY_RANGE + 0.2,
+      }));
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
-    // Set canvas size
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+    const updateCanvasSize = () => {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.scale(dpr, dpr);
     };
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
 
-    // Neural network particles
-    interface Particle {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      radius: number;
-      opacity: number;
-    }
+    updateCanvasSize();
 
-    const particles: Particle[] = [];
-    const particleCount = 50;
-
-    // Initialize particles
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.5,
-        vy: (Math.random() - 0.5) * 0.5,
-        radius: Math.random() * 2 + 1,
-        opacity: Math.random() * 0.5 + 0.2,
-      });
-    }
+    let particles = initializeParticles(window.innerWidth, window.innerHeight);
 
     const animate = () => {
-      // Clear canvas with semi-transparent dark background for trail effect
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.1)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // Clear with semi-transparent background
+      ctx.fillStyle = `rgba(15, 23, 42, ${CANVAS_OPACITY})`;
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
 
-      // Update and draw particles
+      // Update particles
       particles.forEach((particle) => {
-        // Update position
         particle.x += particle.vx;
         particle.y += particle.vy;
 
-        // Bounce off edges
-        if (particle.x < 0 || particle.x > canvas.width) particle.vx *= -1;
-        if (particle.y < 0 || particle.y > canvas.height) particle.vy *= -1;
+        // Bounce logic
+        if (particle.x < 0 || particle.x > window.innerWidth) particle.vx *= -1;
+        if (particle.y < 0 || particle.y > window.innerHeight) particle.vy *= -1;
 
-        // Keep particles in bounds
-        particle.x = Math.max(0, Math.min(canvas.width, particle.x));
-        particle.y = Math.max(0, Math.min(canvas.height, particle.y));
+        // Clamp position
+        particle.x = Math.max(0, Math.min(window.innerWidth, particle.x));
+        particle.y = Math.max(0, Math.min(window.innerHeight, particle.y));
 
         // Draw particle
         ctx.fillStyle = `rgba(14, 165, 233, ${particle.opacity})`;
         ctx.beginPath();
         ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
         ctx.fill();
-
-        // Add glow effect
-        ctx.strokeStyle = `rgba(14, 165, 233, ${particle.opacity * 0.5})`;
-        ctx.lineWidth = 0.5;
-        ctx.stroke();
       });
 
-      // Draw connections between nearby particles
+      // Draw connections (optimized loop)
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
           const dy = particles[i].y - particles[j].y;
-          const distance = Math.sqrt(dx * dx + dy * dy);
+          const distanceSquared = dx * dx + dy * dy;
+          const maxDistanceSquared = CONNECTION_DISTANCE * CONNECTION_DISTANCE;
 
-          if (distance < 150) {
-            ctx.strokeStyle = `rgba(14, 165, 233, ${(1 - distance / 150) * 0.2})`;
+          if (distanceSquared < maxDistanceSquared) {
+            const distance = Math.sqrt(distanceSquared);
+            const opacity = (1 - distance / CONNECTION_DISTANCE) * 0.2;
+            ctx.strokeStyle = `rgba(14, 165, 233, ${opacity})`;
             ctx.lineWidth = 0.5;
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
@@ -94,23 +101,37 @@ const NeuralBackground: React.FC = () => {
         }
       }
 
-      requestAnimationFrame(animate);
+      animationFrameRef.current = requestAnimationFrame(animate);
     };
 
     animate();
 
+    // Handle resize with ResizeObserver
+    resizeObserverRef.current = new ResizeObserver(() => {
+      updateCanvasSize();
+      particles = initializeParticles(window.innerWidth, window.innerHeight);
+    });
+    resizeObserverRef.current.observe(canvas);
+
     return () => {
-      window.removeEventListener('resize', resizeCanvas);
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+      resizeObserverRef.current?.disconnect();
     };
-  }, []);
+  }, [initializeParticles]);
 
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 -z-5 opacity-30"
-      style={{ pointerEvents: 'none' }}
+      className="fixed inset-0 -z-50 opacity-30"
+      style={{ pointerEvents: 'none', display: 'block' }}
+      role="presentation"
+      aria-hidden="true"
     />
   );
-};
+});
+
+NeuralBackground.displayName = 'NeuralBackground';
 
 export default NeuralBackground;
